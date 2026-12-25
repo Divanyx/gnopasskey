@@ -1,0 +1,68 @@
+#!/usr/bin/python3 -I
+"""Root side of Gnopasskey, started through pkexec (polkit asks every time).
+
+Reads one JSON request from stdin, so a PIN never appears in a command line,
+and passes only the commands below to the service's root-only socket.
+"""
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+
+SOCKET = "/run/omapasskey/admin.sock"
+CLI = "/usr/local/bin/omapasskey"
+FIELDS = {"set-pin": ("pin",), "change-pin": ("pin", "newPin"), "reset": ()}
+KEYS = re.compile(r"[a-z0-9]{1,16}(\+[a-z0-9]{1,16}){1,3}")
+
+
+def parse(line):
+    """Returns a request holding exactly the expected fields, or raises."""
+    req = json.loads(line)
+    if not isinstance(req, dict):
+        raise ValueError("bad request")
+    cmd = req.get("cmd")
+    if cmd == "set-keys":
+        keys = req.get("keys")
+        if not isinstance(keys, str) or not KEYS.fullmatch(keys):
+            raise ValueError("use two to four keys, like leftctrl+rightctrl")
+        return {"cmd": cmd, "keys": keys}
+    if not isinstance(cmd, str) or cmd not in FIELDS:
+        raise ValueError("unknown command")
+    out = {"cmd": cmd}
+    for field in FIELDS[cmd]:
+        if not isinstance(req.get(field), str):
+            raise ValueError("bad request")
+        out[field] = req[field]
+    return out
+
+
+def forward(req):
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+        s.settimeout(60)
+        s.connect(SOCKET)
+        s.sendall(json.dumps(req).encode() + b"\n")
+        with s.makefile("rb") as f:
+            return json.loads(f.readline(65536))
+
+
+def main():
+    if os.geteuid() != 0:
+        raise ValueError("this needs root")
+    req = parse(sys.stdin.buffer.readline(4096))
+    if req["cmd"] == "set-keys":
+        run = subprocess.run([CLI, "keys", "set", req["keys"]], capture_output=True, text=True,
+                             env={"PATH": "/usr/bin:/bin"}, check=False)
+        return {"ok": run.returncode == 0, "error": run.stderr.strip().removeprefix("omapasskey: ")}
+    return forward(req)
+
+
+if __name__ == "__main__":
+    try:
+        reply = main()
+    except OSError:
+        reply = {"ok": False, "error": "the service is not running"}
+    except ValueError as e:
+        reply = {"ok": False, "error": str(e)}
+    print(json.dumps({"ok": reply.get("ok") is True, "error": str(reply.get("error", ""))}))

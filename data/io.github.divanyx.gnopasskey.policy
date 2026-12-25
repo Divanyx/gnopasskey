@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Gnopasskey</vendor>
+  <vendor_url>https://github.com/Divanyx/gnopasskey</vendor_url>
+  <action id="io.github.divanyx.gnopasskey.admin">
+    <description>Change the passkey service</description>
+    <message>Authentication is required to change the passkey PIN or settings</message>
+    <icon_name>io.github.divanyx.Gnopasskey</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/lib/gnopasskey/gnopasskey-admin</annotate>
+  </action>
+</policyconfig>

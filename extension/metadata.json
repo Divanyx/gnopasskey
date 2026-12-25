@@ -1,0 +1,7 @@
+{
+  "uuid": "gnopasskey@divanyx.github.io",
+  "name": "Gnopasskey",
+  "description": "Shows which site asks for a passkey from this computer's TPM and which keys confirm it.",
+  "url": "https://github.com/Divanyx/gnopasskey",
+  "shell-version": ["51"]
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Passkeys
+GenericName=Passkey Manager
+Comment=Manage the passkeys in this computer's TPM
+Exec=/usr/bin/gjs -m /usr/local/share/gnopasskey/main.js
+Icon=io.github.divanyx.Gnopasskey
+Categories=GNOME;GTK;Utility;Security;
+Keywords=passkey;fido;webauthn;security;key;TPM;PIN;
+StartupNotify=true

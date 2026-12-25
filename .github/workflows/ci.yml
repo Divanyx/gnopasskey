@@ -1,0 +1,24 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gjs shellcheck desktop-file-utils libxml2-utils
+      - run: gjs -m tests/text.js
+      - run: python3 -B tests/test_admin.py
+      - run: python3 -B tests/test_static.py
+      - name: Pinned sums match the attested service release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=v$(sed -n "s/^SERVICE_VERSION=//p" install.sh)
+          mkdir rel && gh release download "$v" -R Divanyx/omapasskey -D rel -p "omapasskey*-linux-*"
+          (cd rel && sha256sum -c ../system/SHA256SUMS)
+          for f in rel/*; do gh attestation verify "$f" --repo Divanyx/omapasskey; done
+      - run: shellcheck install.sh
+      - run: desktop-file-validate data/*.desktop
+      - run: xmllint --noout --nonet data/*.svg

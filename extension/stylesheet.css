@@ -1,0 +1,28 @@
+/* Everything else comes from the shell theme's dialog classes. */
+.gnopasskey-dim { background-color: rgba(0, 0, 0, 0.45); }
+.gnopasskey-card { width: 26em; }
+.gnopasskey-icon { icon-size: 48px; color: -st-accent-color; }
+.gnopasskey-destructive .gnopasskey-icon { color: #e01b24; }
+.gnopasskey-site { font-weight: bold; text-align: center; }
+.gnopasskey-keys { spacing: 12px; padding: 6px 0; }
+.gnopasskey-key {
+  font-weight: bold;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 2px solid -st-accent-color;
+  background-color: st-transparentize(-st-accent-color, 0.8);
+}
+.gnopasskey-destructive .gnopasskey-key {
+  border-color: #e01b24;
+  background-color: rgba(224, 27, 36, 0.2);
+}
+.gnopasskey-hint { font-size: 0.9em; }
+.gnopasskey-time {
+  height: 4px;
+  -barlevel-height: 4px;
+  -barlevel-background-color: rgba(128, 128, 128, 0.3);
+  -barlevel-active-background-color: -st-accent-color;
+  /* Never drawn here, but the shell logs a warning when they are missing. */
+  -barlevel-overdrive-color: #e01b24;
+  -barlevel-overdrive-separator-width: 1px;
+}
