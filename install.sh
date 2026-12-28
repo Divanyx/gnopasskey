@@ -23,21 +23,26 @@ step() { printf '\n==> %s\n' "$*"; }
 [[ $EUID -ne 0 ]] || die "run this as your own user; it calls sudo itself."
 
 toggle_extension() { # true or false
-  gjs -m /dev/stdin "$UUID" "$1" <<'JS' || echo "Could not change the extension list; use the Extensions app."
-import Gio from 'gi://Gio';
+  local script='
+const Gio = imports.gi.Gio;
 const [uuid, on] = ARGV;
-const settings = new Gio.Settings({schema_id: 'org.gnome.shell'});
+const settings = new Gio.Settings({schema_id: "org.gnome.shell"});
 const others = key => settings.get_strv(key).filter(u => u !== uuid);
-settings.set_strv('enabled-extensions', on === 'true' ? [...others('enabled-extensions'), uuid] : others('enabled-extensions'));
-settings.set_strv('disabled-extensions', others('disabled-extensions'));
-Gio.Settings.sync();
-JS
+const enabled = others("enabled-extensions");
+settings.set_strv("enabled-extensions", on === "true" ? [...enabled, uuid] : enabled);
+settings.set_strv("disabled-extensions", others("disabled-extensions"));
+Gio.Settings.sync();'
+  gjs -c "$script" "$UUID" "$1" || true
+  # Read it back: a silent failure here would leave the prompt switched off.
+  local now=false
+  [[ $(gsettings get org.gnome.shell enabled-extensions) != *"'$UUID'"* ]] || now=true
+  [[ $now == "$1" ]] || echo "Could not change the extension list; use the Extensions app."
 }
 
 install_all() {
   [[ -e /dev/tpmrm0 ]] || die "no TPM 2.0 found. Enable the TPM (fTPM or PTT) in the firmware setup."
   local tool arch name want answer
-  for tool in curl gjs gnome-shell pkexec python3 sha256sum sudo; do
+  for tool in curl gjs gnome-shell gsettings pkexec python3 sha256sum sudo; do
     command -v "$tool" >/dev/null || die "$tool is needed."
   done
   [[ $(gnome-shell --version) == "GNOME Shell 51"* ]] || die "GNOME Shell 51 is needed."
@@ -68,7 +73,7 @@ TXT
   done
 
   step "Installing (sudo)"
-  sudo install -d "$SERVICE" "$HELPER" "$APP" "$EXTENSION" /etc/omapasskey "$UNIT.d"
+  sudo install -d /usr/local/bin "$SERVICE" "$HELPER" "$APP" "$EXTENSION" /etc/omapasskey "$UNIT.d"
   for name in omapasskeyd omapasskey; do
     want=$(awk -v f="$name-linux-$arch" '$2 == f {print $1}' system/SHA256SUMS)
     [[ -n $want ]] || die "no pinned checksum for $name-linux-$arch"
@@ -84,8 +89,8 @@ TXT
   sudo mv "$SERVICE/.omapasskey.new" "$CLI"
   sudo install -m 0644 system/omapasskeyd.service "$UNIT"
   sudo install -m 0644 system/memory.conf "$UNIT.d/gnopasskey-memory.conf"
-  sudo install -m 0644 system/omapasskey.sysusers /etc/sysusers.d/omapasskey.conf
-  sudo install -m 0644 system/omapasskey.modules-load /etc/modules-load.d/omapasskey.conf
+  sudo install -Dm 0644 system/omapasskey.sysusers /etc/sysusers.d/omapasskey.conf
+  sudo install -Dm 0644 system/omapasskey.modules-load /etc/modules-load.d/omapasskey.conf
   sudo test -e "$CONF" || printf '%s\n' \
     "# Users whose desktop shows the prompts, by UID." "users = $(id -u)" \
     "min_pin_length = 6" "# Seconds to press the keys (5-120)." "presence_timeout = 30" \
@@ -95,7 +100,7 @@ TXT
     echo "Note: add your UID $(id -u) to 'users' in $CONF, or prompts stay hidden for you."
 
   sudo install -m 0755 app/gnopasskey-admin "$HELPER/gnopasskey-admin"
-  sudo install -m 0644 data/io.github.divanyx.gnopasskey.policy "$POLICY"
+  sudo install -Dm 0644 data/io.github.divanyx.gnopasskey.policy "$POLICY"
   sudo install -m 0644 app/main.js app/service.js app/VERSION extension/text.js "$APP/"
   sudo install -m 0644 extension/* "$EXTENSION/"
   sudo install -Dm 0644 "data/$ID.desktop" "/usr/local/share/applications/$ID.desktop"
